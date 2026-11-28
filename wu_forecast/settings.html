@@ -1,0 +1,121 @@
+<div class="form-group">
+    <label class="form-label">Weather Underground API Key: </label>
+    <div class="form-group">
+        <input type="password" id="api_key" name="api_key" class="form-input"
+               placeholder="Paste your Weather Underground API key" />
+    </div>
+    <div class="form-group" style="font-size: 13px; color: var(--text-secondary, #666);">
+        The key can also be set as <code>WEATHER_UNDERGROUND_API_KEY</code> on the
+        API Keys page (stored in InkyPi's <code>.env</code>). The value entered
+        here takes precedence.
+    </div>
+</div>
+
+<div class="form-group">
+    <label class="form-label">Location: </label>
+    <div class="form-group">
+        <span>Latitude </span>
+        <input type="text" id="latitude" name="latitude" class="form-input" />
+    </div>
+    <div class="form-group">
+        <span>Longitude </span>
+        <input type="text" id="longitude" name="longitude" class="form-input" />
+    </div>
+</div>
+
+<div class="form-group">
+    <label class="form-label">Personal Weather Station ID (optional): </label>
+    <div class="form-group">
+        <input type="text" id="station_id" name="station_id" class="form-input"
+               placeholder="e.g. KWABOTHE1 — leave blank to use the area forecast" />
+    </div>
+    <div class="form-group" style="font-size: 13px; color: var(--text-secondary, #666);">
+        When set, the current temperature and humidity come from your own
+        station (only data reported within the last 60 minutes is used).
+    </div>
+</div>
+
+<div class="form-group">
+    <label class="form-label">Update interval: </label>
+    <div class="form-group">
+        <input type="number" id="update_interval_minutes" name="update_interval_minutes"
+               class="form-input" min="5" max="1440" step="5" />
+        <span> minutes (default 60)</span>
+    </div>
+    <div class="form-group" style="font-size: 13px; color: var(--text-secondary, #666);">
+        How often the plugin re-fetches data from Weather Underground.
+        Note: InkyPi only calls the plugin on its own refresh cycle
+        (device setting <code>plugin_cycle_interval_seconds</code>, default
+        3600&nbsp;s = 1 hour), so to refresh faster than hourly, lower that
+        device setting too.
+    </div>
+</div>
+
+<script>
+    /** Return true when value is a non-empty string that parses to a finite number. */
+    function hasCoord(value) {
+        return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
+    }
+
+    /** Validate latitude/longitude/interval inputs. Returns true when valid. */
+    function validateWUInputs() {
+        const latVal = document.getElementById('latitude').value.trim();
+        const longVal = document.getElementById('longitude').value.trim();
+        const intervalVal = document.getElementById('update_interval_minutes').value.trim();
+
+        if (!hasCoord(latVal) || !hasCoord(longVal)) {
+            showResponseModal('failure', 'Error! Latitude and Longitude must be valid numbers.');
+            return false;
+        }
+        const lat = Number(latVal);
+        const long = Number(longVal);
+        if (lat < -90 || lat > 90) {
+            showResponseModal('failure', 'Error! Latitude must be between -90 and 90.');
+            return false;
+        }
+        if (long < -180 || long > 180) {
+            showResponseModal('failure', 'Error! Longitude must be between -180 and 180.');
+            return false;
+        }
+        if (intervalVal !== '') {
+            const interval = Number(intervalVal);
+            if (!Number.isFinite(interval) || interval < 5 || interval > 1440) {
+                showResponseModal('failure', 'Error! Update interval must be between 5 and 1440 minutes.');
+                return false;
+            }
+        }
+        return true;
+    }
+
+    const wuHandleAction = window.handleAction;
+    window.handleAction = async function(action) {
+        if (!validateWUInputs()) {
+            return;
+        }
+        return wuHandleAction(action);
+    };
+
+    const wuOpenModal = window.openModal;
+    window.openModal = function(modalId) {
+        if (modalId === 'scheduleModal' && !validateWUInputs()) {
+            return;
+        }
+        return wuOpenModal(modalId);
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (loadPluginSettings) {
+            document.getElementById('api_key').value = pluginSettings.api_key ?? '';
+            document.getElementById('latitude').value = pluginSettings.latitude ?? '47.7623';
+            document.getElementById('longitude').value = pluginSettings.longitude ?? '-122.2054';
+            document.getElementById('station_id').value = pluginSettings.station_id ?? '';
+            document.getElementById('update_interval_minutes').value =
+                pluginSettings.update_interval_minutes ?? 60;
+        } else {
+            // set default values
+            document.getElementById('latitude').value = '47.7623';
+            document.getElementById('longitude').value = '-122.2054';
+            document.getElementById('update_interval_minutes').value = 60;
+        }
+    });
+</script>
