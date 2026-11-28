@@ -39,11 +39,11 @@ wu_forecast/
 1. Copy the folder onto the Pi, into InkyPi's plugins directory:
 
    ```bash
-   scp -r wu_forecast pi@<pi-hostname-or-ip>:~/InkyPi/src/plugins/wu_forecast/
+   scp -r wu_forecast pi@<pi-hostname-or-ip>:~/Downloads/InkyPi/src/plugins/wu_forecast/
    ```
 
    (If InkyPi lives somewhere else on your Pi, use that path instead of
-   `~/InkyPi`.)
+   `~/Downloads/InkyPi`.)
 2. Restart InkyPi so it discovers the new plugin:
 
    ```bash
