@@ -679,9 +679,27 @@ class WUForecast(BasePlugin):
         hum = current["humidity"]
         hum_str = f"{round(hum)}%" if hum is not None else "--%"
         draw.text((tx, 58), hum_str, font=self._font(52, bold=True), fill=BLACK)
-        _draw_glyph(draw, tx + 200, 55, current.get("glyph") or "cloud", r=13)
 
+        # Current glyph: large, centred in the free space between the
+        # middle text (phrase/humidity) and the right-hand block, and
+        # vertically centred in the top band.
         label = current["label"] or "Bothell, WA"
+        phrase_w = draw.textlength(phrase, font=self._font(30, bold=True)) if phrase else 0
+        hum_w = draw.textlength(hum_str, font=self._font(52, bold=True))
+        gap_left = tx + max(phrase_w, hum_w)
+        label_w = draw.textlength(label, font=self._font(30, bold=True))
+        date_w = draw.textlength(date_str, font=self._font(26))
+        upd_w = draw.textlength(updated_str, font=self._font(18))
+        gap_right = width - margin - max(label_w, date_w, upd_w)
+        gap_w = gap_right - gap_left
+        if gap_w >= 50:
+            glyph_cx = (gap_left + gap_right) / 2
+            glyph_r = max(13, min(26, gap_w // 2 - 8))
+        else:
+            glyph_cx, glyph_r = tx + 200, 13
+        _draw_glyph(draw, glyph_cx, 59, current.get("glyph") or "cloud",
+                    r=glyph_r)
+
         self._text_right(draw, width - margin, 12, label,
                          self._font(30, bold=True), BLACK)
         self._text_right(draw, width - margin, 48, date_str,
